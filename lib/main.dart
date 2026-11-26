@@ -352,6 +352,14 @@ class _MedicasaAppState extends State<MedicasaApp> {
                   ? AppFlowStep.homeShell
                   : AppFlowStep.createHousehold;
             });
+            // También sincronizar inmediatamente con la nube por si otro celular lo agregó recién
+            _controller.pullSharedCloudState().then((_) {
+              if (mounted &&
+                  _controller.activeHousehold != null &&
+                  _flowStep == AppFlowStep.createHousehold) {
+                setState(() => _flowStep = AppFlowStep.homeShell);
+              }
+            });
           },
           onNavigateToRegister: () =>
               setState(() => _flowStep = AppFlowStep.register),
@@ -363,13 +371,24 @@ class _MedicasaAppState extends State<MedicasaApp> {
           onBackToLogin: () => setState(() => _flowStep = AppFlowStep.login),
         );
       case AppFlowStep.createHousehold:
+        // Si otro dispositivo ya lo unió a un hogar en la nube, entrar automáticamente al hogar
+        if (_controller.activeHousehold != null) {
+          return MainNavigationShell(
+            controller: _controller,
+            selectedIndex: _shellTabIndex,
+            onTabChanged: (idx) => setState(() => _shellTabIndex = idx),
+            onSelectFlowStep: (step) => setState(() => _flowStep = step),
+          );
+        }
         return CreateHouseholdScreen(
           onCreateHousehold: (name, maxMembers) {
             _controller.createHousehold(name: name, maxMembers: maxMembers);
             setState(() => _flowStep = AppFlowStep.homeShell);
           },
-          onSwitchToJoin: () =>
-              setState(() => _flowStep = AppFlowStep.joinHousehold),
+          onSwitchToJoin: () {
+            _controller.pullSharedCloudState();
+            setState(() => _flowStep = AppFlowStep.joinHousehold);
+          },
         );
       case AppFlowStep.joinHousehold:
         return JoinHouseholdScreen(

@@ -1,6 +1,7 @@
-# Configuración oficial de despliegue PWA para Netlify (MEDICASA v1.1)
+# Configuración oficial de despliegue PWA + Sincronización Multi-Dispositivo para Netlify (MEDICASA v1.1)
 [build]
   publish = "build/web"
+  functions = "netlify/functions"
 
 # Redirección SPA para que cualquier ruta cargue la PWA de MEDICASA
 [[redirects]]

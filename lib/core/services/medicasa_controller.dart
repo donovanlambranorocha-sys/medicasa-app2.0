@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/app_config.dart';
 import '../constants/app_constants.dart';
@@ -50,100 +51,216 @@ class MedicasaController extends ChangeNotifier {
   }
 
   static const String _storageKey = 'medicasa_v1_1_state';
+  static const String _cloudStateEndpoint =
+      'https://medicasa-pwa-v1-1.netlify.app/.netlify/functions/medicasa-sync';
   bool _persistenceEnabled = false;
+  bool _isApplyingRemoteState = false;
+  Timer? _pollTimer;
 
-  /// Carga el estado persistido (cuentas registradas, hogares creados, códigos
-  /// de invitación, integrantes e inventario) para que al recargar la PWA o
-  /// cambiar de cuenta se mantenga el hogar de cada usuario y los códigos funcionen.
+  Map<String, dynamic> _exportStateMap() {
+    return {
+      'users': _registeredUsersByEmail.values.map((u) => u.toJson()).toList(),
+      'passwords': _registeredPasswordsByEmail,
+      'households': _households.map((h) => h.toJson()).toList(),
+      'members': _members.map((m) => m.toJson()).toList(),
+      'invitations': _invitations.map((i) => i.toJson()).toList(),
+      'userActiveHouseholdMap': _userActiveHouseholdMap,
+      'inventory': _inventory.map((l) => l.toJson()).toList(),
+      'lastRegisteredEmail': lastRegisteredEmail,
+    };
+  }
+
+  void _applyStateMap(Map<String, dynamic> data) {
+    if (data['empty'] == true) return;
+
+    if (data['users'] is List) {
+      for (final item in (data['users'] as List)) {
+        final u = UserProfile.fromJson(Map<String, dynamic>.from(item as Map));
+        _registeredUsersByEmail[u.email.toLowerCase()] = u;
+      }
+    }
+    if (data['passwords'] is Map) {
+      final pwMap = Map<String, dynamic>.from(data['passwords'] as Map);
+      pwMap.forEach((k, v) {
+        _registeredPasswordsByEmail[k.toLowerCase()] = v.toString();
+      });
+    }
+    if (data['households'] is List) {
+      final incomingHouseholds = (data['households'] as List)
+          .map((item) => Household.fromJson(Map<String, dynamic>.from(item as Map)))
+          .toList();
+      for (final h in incomingHouseholds) {
+        final idx = _households.indexWhere((x) => x.id == h.id);
+        if (idx == -1) {
+          _households.add(h);
+        } else {
+          _households[idx] = h;
+        }
+      }
+    }
+    if (data['members'] is List) {
+      final incomingMembers = (data['members'] as List)
+          .map(
+            (item) =>
+                HouseholdMember.fromJson(Map<String, dynamic>.from(item as Map)),
+          )
+          .toList();
+      for (final m in incomingMembers) {
+        final idx = _members.indexWhere(
+          (x) =>
+              x.householdId == m.householdId &&
+              x.email.toLowerCase() == m.email.toLowerCase(),
+        );
+        if (idx == -1) {
+          _members.add(m);
+        } else {
+          _members[idx] = m;
+        }
+      }
+    }
+    if (data['invitations'] is List) {
+      final incomingInv = (data['invitations'] as List)
+          .map(
+            (item) => HouseholdInvitation.fromJson(
+              Map<String, dynamic>.from(item as Map),
+            ),
+          )
+          .toList();
+      for (final inv in incomingInv) {
+        final idx = _invitations.indexWhere(
+          (x) => x.code.toUpperCase() == inv.code.toUpperCase(),
+        );
+        if (idx == -1) {
+          _invitations.add(inv);
+        } else {
+          _invitations[idx] = inv;
+        }
+      }
+    }
+    if (data['userActiveHouseholdMap'] is Map) {
+      final m = Map<String, dynamic>.from(
+        data['userActiveHouseholdMap'] as Map,
+      );
+      m.forEach((k, v) {
+        _userActiveHouseholdMap[k] = v.toString();
+      });
+    }
+    if (data['inventory'] is List) {
+      final incomingLots = (data['inventory'] as List)
+          .map(
+            (item) =>
+                InventoryLot.fromJson(Map<String, dynamic>.from(item as Map)),
+          )
+          .toList();
+      for (final lot in incomingLots) {
+        final idx = _inventory.indexWhere((x) => x.id == lot.id);
+        if (idx == -1) {
+          _inventory.add(lot);
+        } else {
+          _inventory[idx] = lot;
+        }
+      }
+    }
+
+    // Si hay un usuario autenticado actualmente, actualizar automáticamente su hogar activo
+    // por si otro dispositivo lo acaba de agregar al hogar
+    if (_currentUser != null) {
+      final restored = _findAndRestoreHouseholdForUser(_currentUser!);
+      if (restored != null) {
+        _activeHousehold = restored;
+      }
+    }
+  }
+
+  /// Carga el estado local y sincroniza con la nube (Netlify Blobs) para que
+  /// cuando un celular cree un hogar o agregue a otra persona, se refleje en
+  /// tiempo real en el celular de la otra persona.
   Future<void> loadPersistedState() async {
     _persistenceEnabled = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_storageKey);
-      if (raw == null || raw.isEmpty) {
-        await _savePersistedState();
-        return;
+      if (raw != null && raw.isNotEmpty) {
+        final data = jsonDecode(raw) as Map<String, dynamic>;
+        _isApplyingRemoteState = true;
+        _applyStateMap(data);
+        lastRegisteredEmail = data['lastRegisteredEmail'] as String?;
+        _isApplyingRemoteState = false;
       }
-      final data = jsonDecode(raw) as Map<String, dynamic>;
-
-      if (data['users'] is List) {
-        for (final item in (data['users'] as List)) {
-          final u = UserProfile.fromJson(Map<String, dynamic>.from(item as Map));
-          _registeredUsersByEmail[u.email.toLowerCase()] = u;
-        }
-      }
-      if (data['passwords'] is Map) {
-        final pwMap = Map<String, dynamic>.from(data['passwords'] as Map);
-        pwMap.forEach((k, v) {
-          _registeredPasswordsByEmail[k.toLowerCase()] = v.toString();
-        });
-      }
-      if (data['households'] is List) {
-        _households.clear();
-        for (final item in (data['households'] as List)) {
-          _households.add(
-            Household.fromJson(Map<String, dynamic>.from(item as Map)),
-          );
-        }
-      }
-      if (data['members'] is List) {
-        _members.clear();
-        for (final item in (data['members'] as List)) {
-          _members.add(
-            HouseholdMember.fromJson(Map<String, dynamic>.from(item as Map)),
-          );
-        }
-      }
-      if (data['invitations'] is List) {
-        _invitations.clear();
-        for (final item in (data['invitations'] as List)) {
-          _invitations.add(
-            HouseholdInvitation.fromJson(Map<String, dynamic>.from(item as Map)),
-          );
-        }
-      }
-      if (data['userActiveHouseholdMap'] is Map) {
-        _userActiveHouseholdMap.clear();
-        final m = Map<String, dynamic>.from(
-          data['userActiveHouseholdMap'] as Map,
-        );
-        m.forEach((k, v) {
-          _userActiveHouseholdMap[k] = v.toString();
-        });
-      }
-      if (data['inventory'] is List) {
-        _inventory.clear();
-        for (final item in (data['inventory'] as List)) {
-          _inventory.add(
-            InventoryLot.fromJson(Map<String, dynamic>.from(item as Map)),
-          );
-        }
-      }
-      lastRegisteredEmail = data['lastRegisteredEmail'] as String?;
-      notifyListeners();
     } catch (e) {
+      _isApplyingRemoteState = false;
       debugPrint('Persistence load notice: $e');
+    }
+
+    await pullSharedCloudState();
+
+    // Sincronización periódica cada 6 segundos entre dispositivos
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(const Duration(seconds: 6), (_) {
+      unawaited(pullSharedCloudState());
+    });
+  }
+
+  /// Descarga el estado compartido entre todos los celulares desde la nube.
+  Future<void> pullSharedCloudState() async {
+    if (!_persistenceEnabled) return;
+    try {
+      final res = await http
+          .get(Uri.parse(_cloudStateEndpoint))
+          .timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200 && res.body.isNotEmpty) {
+        final remoteData = jsonDecode(res.body) as Map<String, dynamic>;
+        if (remoteData['empty'] == true) {
+          await _pushSharedCloudState();
+          return;
+        }
+        _isApplyingRemoteState = true;
+        _applyStateMap(remoteData);
+        _isApplyingRemoteState = false;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_storageKey, jsonEncode(_exportStateMap()));
+        super.notifyListeners();
+      }
+    } catch (e) {
+      _isApplyingRemoteState = false;
+      debugPrint('Cloud pull notice: $e');
+    }
+  }
+
+  Future<void> _pushSharedCloudState() async {
+    if (!_persistenceEnabled) return;
+    try {
+      final payload = jsonEncode(_exportStateMap());
+      final res = await http
+          .post(
+            Uri.parse(_cloudStateEndpoint),
+            headers: {'Content-Type': 'application/json'},
+            body: payload,
+          )
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200 && res.body.isNotEmpty) {
+        final merged = jsonDecode(res.body) as Map<String, dynamic>;
+        _isApplyingRemoteState = true;
+        _applyStateMap(merged);
+        _isApplyingRemoteState = false;
+        super.notifyListeners();
+      }
+    } catch (e) {
+      _isApplyingRemoteState = false;
+      debugPrint('Cloud push notice: $e');
     }
   }
 
   Future<void> _savePersistedState() async {
-    if (!_persistenceEnabled) return;
+    if (!_persistenceEnabled || _isApplyingRemoteState) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final payload = jsonEncode({
-        'users': _registeredUsersByEmail.values.map((u) => u.toJson()).toList(),
-        'passwords': _registeredPasswordsByEmail,
-        'households': _households.map((h) => h.toJson()).toList(),
-        'members': _members.map((m) => m.toJson()).toList(),
-        'invitations': _invitations.map((i) => i.toJson()).toList(),
-        'userActiveHouseholdMap': _userActiveHouseholdMap,
-        'inventory': _inventory.map((l) => l.toJson()).toList(),
-        'lastRegisteredEmail': lastRegisteredEmail,
-      });
+      final payload = jsonEncode(_exportStateMap());
       await prefs.setString(_storageKey, payload);
     } catch (e) {
       debugPrint('Persistence save notice: $e');
     }
+    unawaited(_pushSharedCloudState());
   }
 
   @override
@@ -305,34 +422,36 @@ class MedicasaController extends ChangeNotifier {
     return user;
   }
 
-  /// Busca y activa el hogar al que pertenece un usuario (por userId o email).
+  /// Busca y activa el hogar al que pertenece un usuario (por email o userId),
+  /// priorizando la membresía más reciente (por si otro dispositivo lo acaba de unir a un hogar nuevo).
   Household? _findAndRestoreHouseholdForUser(UserProfile user) {
     final cleanEmail = user.email.trim().toLowerCase();
 
-    // 1. Por userId en el mapa activo
+    // 1. Buscar la membresía más reciente por correo o userId (recorriendo de atrás hacia adelante)
+    final matchingMemberships = _members
+        .where(
+          (m) =>
+              m.email.trim().toLowerCase() == cleanEmail || m.userId == user.id,
+        )
+        .toList();
+    if (matchingMemberships.isNotEmpty) {
+      final latestMember = matchingMemberships.last;
+      _userActiveHouseholdMap[user.id] = latestMember.householdId;
+      final found =
+          _households.where((h) => h.id == latestMember.householdId).firstOrNull;
+      if (found != null) return found;
+    }
+
+    // 2. Por userId en el mapa activo
     final mappedHhId = _userActiveHouseholdMap[user.id];
     if (mappedHhId != null) {
       final found = _households.where((h) => h.id == mappedHhId).firstOrNull;
       if (found != null) return found;
     }
 
-    // 2. Por membresía con el mismo userId o el mismo correo electrónico
-    final memberMatch = _members
-        .where(
-          (m) =>
-              m.userId == user.id || m.email.trim().toLowerCase() == cleanEmail,
-        )
-        .firstOrNull;
-    if (memberMatch != null) {
-      _userActiveHouseholdMap[user.id] = memberMatch.householdId;
-      final found =
-          _households.where((h) => h.id == memberMatch.householdId).firstOrNull;
-      if (found != null) return found;
-    }
-
     // 3. Por ser administrador de un hogar
     final adminMatch =
-        _households.where((h) => h.adminUserId == user.id).firstOrNull;
+        _households.where((h) => h.adminUserId == user.id).lastOrNull;
     if (adminMatch != null) {
       _userActiveHouseholdMap[user.id] = adminMatch.id;
       return adminMatch;
@@ -643,16 +762,25 @@ class MedicasaController extends ChangeNotifier {
       );
     }
 
-    // Si el usuario tenía un hogar previo y se está uniendo mediante código desde la UI, cambiarlo al hogar invitado
+    // Si el usuario tenía un hogar previo, actualizar su membresía al hogar invitado o nuevo
     if (_userActiveHouseholdMap.containsKey(user.id) &&
         _userActiveHouseholdMap[user.id] != targetHousehold.id) {
       final oldHhId = _userActiveHouseholdMap[user.id];
       _members.removeWhere(
-        (m) => m.householdId == oldHhId && m.userId == user.id,
+        (m) =>
+            m.householdId == oldHhId &&
+            (m.userId == user.id ||
+                m.email.toLowerCase() == user.email.toLowerCase()),
       );
     }
 
     _userActiveHouseholdMap[user.id] = targetHousehold.id;
+    // Mapear también por email por si el usuario en su propio celular tiene un userId distinto
+    for (final u in _registeredUsersByEmail.values) {
+      if (u.email.toLowerCase() == user.email.toLowerCase()) {
+        _userActiveHouseholdMap[u.id] = targetHousehold.id;
+      }
+    }
     _members.add(
       HouseholdMember(
         id: 'mem_${DateTime.now().microsecondsSinceEpoch}',
@@ -723,7 +851,15 @@ class MedicasaController extends ChangeNotifier {
         );
     _registeredUsersByEmail[cleanEmail] = userObj;
     _registeredPasswordsByEmail.putIfAbsent(cleanEmail, () => '12345678');
+
+    // Si la persona ya estaba en otro hogar (p. ej. el hogar demo inicial), moverla a este nuevo hogar
+    _members.removeWhere((m) => m.email.toLowerCase() == cleanEmail);
     _userActiveHouseholdMap[userObj.id] = _activeHousehold!.id;
+    for (final u in _registeredUsersByEmail.values) {
+      if (u.email.toLowerCase() == cleanEmail) {
+        _userActiveHouseholdMap[u.id] = _activeHousehold!.id;
+      }
+    }
 
     final member = HouseholdMember(
       id: 'mem_${DateTime.now().microsecondsSinceEpoch}',
