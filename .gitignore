@@ -12,6 +12,8 @@ build/
 .tmp/
 .gradle_home/
 *.apk
+deploy-*.zip
+node_modules/
 
 # Credenciales y entorno (Nunca subir secretos privados al repositorio)
 .env
