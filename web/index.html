@@ -33,11 +33,209 @@
       pointer-events: none !important;
       opacity: 0 !important;
     }
+
+    #medicasa-pwa-banner {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 390px;
+      background: linear-gradient(135deg, #0D47A1 0%, #00838F 60%, #00B8A9 100%);
+      color: #FFFFFF;
+      border-radius: 18px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 28px rgba(13, 71, 161, 0.32);
+      z-index: 2147483646;
+      display: none;
+      align-items: center;
+      gap: 11px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      animation: medicasaSlideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes medicasaSlideDown {
+      from { opacity: 0; transform: translate(-50%, -20px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    #medicasa-pwa-banner img {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: #FFFFFF;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    #medicasa-pwa-banner .pwa-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    #medicasa-pwa-banner .pwa-title {
+      font-weight: 800;
+      font-size: 13.5px;
+      line-height: 1.2;
+      letter-spacing: 0.2px;
+    }
+
+    #medicasa-pwa-banner .pwa-desc {
+      font-size: 11.5px;
+      opacity: 0.92;
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    #medicasa-pwa-install-btn {
+      background: #FFFFFF;
+      color: #0D47A1;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    #medicasa-pwa-close-btn {
+      background: transparent;
+      color: rgba(255, 255, 255, 0.85);
+      border: none;
+      font-size: 18px;
+      font-weight: bold;
+      line-height: 1;
+      padding: 2px 4px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    #medicasa-pwa-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 2147483647;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    #medicasa-pwa-modal .modal-card {
+      background: #FFFFFF;
+      color: #1F2937;
+      width: 100%;
+      max-width: 340px;
+      border-radius: 22px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
   </style>
 </head>
 <body>
   <div id="nl-badge-frame" style="display:none !important;"></div>
   <div id="nl-hud-frame" style="display:none !important;"></div>
+
+  <!-- Banner flotante de instalación de MEDICASA PWA -->
+  <div id="medicasa-pwa-banner">
+    <img src="icons/Icon-192.png" alt="MEDICASA" />
+    <div class="pwa-info">
+      <div class="pwa-title">Instalar app MEDICASA</div>
+      <div class="pwa-desc">Agrégala a tu inicio para abrirla como aplicación</div>
+    </div>
+    <button id="medicasa-pwa-install-btn" type="button">Instalar</button>
+    <button id="medicasa-pwa-close-btn" type="button" aria-label="Cerrar">×</button>
+  </div>
+
+  <!-- Guía rápida cuando el navegador requiere 2 toques (iOS Safari o Chrome sin prompt directo) -->
+  <div id="medicasa-pwa-modal">
+    <div class="modal-card">
+      <img src="icons/Icon-192.png" alt="MEDICASA" style="width:56px;height:56px;border-radius:14px;margin:0 auto 10px;" />
+      <div style="font-size:17px;font-weight:800;color:#0D47A1;margin-bottom:8px;">Instalar MEDICASA en tu celular</div>
+      <div id="medicasa-pwa-modal-steps" style="font-size:13px;color:#4B5563;line-height:1.5;text-align:left;background:#F5F7FA;padding:12px 14px;border-radius:14px;margin-bottom:16px;">
+        1. Toca el menú de tu navegador <b>(⋮)</b> arriba a la derecha.<br><br>
+        2. Selecciona <b>"Instalar aplicación"</b> o <b>"Agregar a la pantalla principal"</b>.<br><br>
+        3. Confirma en <b>Instalar</b> y verás el ícono oficial de <b>MEDICASA</b> en tu teléfono.
+      </div>
+      <button id="medicasa-pwa-modal-ok" type="button" style="width:100%;height:42px;border:none;border-radius:999px;background:#0D47A1;color:#FFFFFF;font-weight:700;font-size:13.5px;cursor:pointer;">Entendido</button>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      var deferredPrompt = null;
+      var banner = document.getElementById('medicasa-pwa-banner');
+      var installBtn = document.getElementById('medicasa-pwa-install-btn');
+      var closeBtn = document.getElementById('medicasa-pwa-close-btn');
+      var modal = document.getElementById('medicasa-pwa-modal');
+      var modalSteps = document.getElementById('medicasa-pwa-modal-steps');
+      var modalOk = document.getElementById('medicasa-pwa-modal-ok');
+
+      function isRunningStandalone() {
+        return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+               window.navigator.standalone === true;
+      }
+
+      if (isRunningStandalone()) {
+        return;
+      }
+
+      // Mostrar siempre la opción de instalar al entrar desde el navegador
+      window.addEventListener('DOMContentLoaded', function() {
+        setTimeout(function() {
+          if (!isRunningStandalone()) {
+            banner.style.display = 'flex';
+          }
+        }, 900);
+      });
+
+      window.addEventListener('beforeinstallprompt', function(e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (!isRunningStandalone()) {
+          banner.style.display = 'flex';
+        }
+      });
+
+      window.addEventListener('appinstalled', function() {
+        deferredPrompt = null;
+        banner.style.display = 'none';
+        modal.style.display = 'none';
+      });
+
+      installBtn.addEventListener('click', async function() {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          var choice = await deferredPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            banner.style.display = 'none';
+          }
+          deferredPrompt = null;
+        } else {
+          var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+          if (isIOS) {
+            modalSteps.innerHTML =
+              '1. Toca el botón <b>Compartir (⬆️)</b> en la barra inferior de Safari.<br><br>' +
+              '2. Desliza hacia abajo y toca <b>"Agregar a Inicio"</b>.<br><br>' +
+              '3. Toca <b>Agregar</b> arriba a la derecha.';
+          }
+          modal.style.display = 'flex';
+        }
+      });
+
+      closeBtn.addEventListener('click', function() {
+        banner.style.display = 'none';
+      });
+
+      modalOk.addEventListener('click', function() {
+        modal.style.display = 'none';
+      });
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
