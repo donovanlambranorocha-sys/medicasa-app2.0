@@ -21,8 +21,23 @@
 
   <title>MEDICASA</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    #nl-badge-frame,
+    #nl-hud-frame,
+    iframe[title="Powered by Netlify"],
+    iframe[title="Netlify"] {
+      display: none !important;
+      visibility: hidden !important;
+      width: 0 !important;
+      height: 0 !important;
+      pointer-events: none !important;
+      opacity: 0 !important;
+    }
+  </style>
 </head>
 <body>
+  <div id="nl-badge-frame" style="display:none !important;"></div>
+  <div id="nl-hud-frame" style="display:none !important;"></div>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
