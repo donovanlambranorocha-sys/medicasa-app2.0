@@ -52,7 +52,7 @@ class MedicasaController extends ChangeNotifier {
 
   static const String _storageKey = 'medicasa_v1_1_state';
   static const String _cloudStateEndpoint =
-      'https://medicasa-pwa-v1-1.netlify.app/.netlify/functions/medicasa-sync';
+      '/.netlify/functions/medicasa-sync';
   bool _persistenceEnabled = false;
   bool _isApplyingRemoteState = false;
   Timer? _pollTimer;

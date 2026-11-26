@@ -381,7 +381,7 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
                 Clipboard.setData(
                   ClipboardData(
                     text:
-                        'https://medicasa-pwa-v1-1.netlify.app/?code=$activeCode',
+                        'https://medicasa-app.netlify.app/?code=$activeCode',
                   ),
                 );
                 ScaffoldMessenger.of(context).showSnackBar(
