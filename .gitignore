@@ -1,0 +1,21 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+!build/web/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+*.ipr
+*.iws
+.idea/
+.tmp/
+.gradle_home/
+*.apk
+
+# Credenciales y entorno (Nunca subir secretos privados al repositorio)
+.env
+.env.local
+.env.*.local
+**/google-services.json
+**/GoogleService-Info.plist

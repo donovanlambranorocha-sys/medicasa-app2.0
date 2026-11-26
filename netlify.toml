@@ -1,0 +1,15 @@
+# Configuración oficial de despliegue PWA para Netlify (MEDICASA v1.1)
+[build]
+  publish = "build/web"
+
+# Redirección SPA para que cualquier ruta cargue la PWA de MEDICASA
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/manifest.json"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "public, max-age=0, must-revalidate"

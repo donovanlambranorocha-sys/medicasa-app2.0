@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEDICASA v1.1 — Interfaz Oficial (22 Pantallas Interactivas y Vista Lámina)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0D47A1;
+      --turquoise: #00B8A9;
+      --light-blue: #E3F2FD;
+      --bg: #F5F7FA;
+      --surface: #FFFFFF;
+      --success: #43A047;
+      --warning: #F9A825;
+      --critical: #E53935;
+      --text-main: #1F2937;
+      --text-sec: #6B7280;
+      --border: #E5E7EB;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+    body {
+      background: #EEF2F7;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--surface);
+      padding: 14px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 10px rgba(13, 71, 161, 0.05);
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: 0.6px;
+      line-height: 1.1;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-sec);
+      font-weight: 500;
+    }
+    .mode-switch {
+      display: flex;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+    .mode-btn {
+      padding: 8px 18px;
+      border-radius: 20px;
+      border: none;
+      background: transparent;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-sec);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(13, 71, 161, 0.25);
+    }
+    .palette-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .swatch {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      background: var(--bg);
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      font-weight: 500;
+    }
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    /* MODO 1: SIMULADOR INTERACTIVO */
+    .workspace {
+      display: flex;
+      flex: 1;
+      gap: 24px;
+      padding: 22px 28px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .screen-selector {
+      width: 330px;
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      height: calc(100vh - 115px);
+      overflow-y: auto;
+    }
+    .screen-selector h3 {
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+    .screen-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 3px;
+      transition: all 0.15s;
+    }
+    .screen-btn:hover { background: var(--light-blue); }
+    .screen-btn.active {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    /* MODO 2: LÁMINA COMPLETA (22 PANTALLAS EN CUADRÍCULA) */
+    .sheet-container {
+      padding: 24px 28px 48px;
+      max-width: 1800px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 22px;
+    }
+    .sheet-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.18s;
+    }
+    .sheet-item:hover {
+      transform: translateY(-4px);
+    }
+    .sheet-caption {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      text-align: center;
+    }
+    /* Marco de teléfono */
+    .phone-frame {
+      width: 370px;
+      height: 740px;
+      background: var(--bg);
+      border-radius: 42px;
+      border: 9px solid #1E293B;
+      box-shadow: 0 20px 45px rgba(13, 71, 161, 0.15);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .phone-frame.mini {
+      width: 265px;
+      height: 535px;
+      border-width: 7px;
+      border-radius: 32px;
+      font-size: 85%;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.10);
+    }
+    .status-bar {
+      height: 28px;
+      padding: 6px 20px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 600;
+      z-index: 5;
+      flex-shrink: 0;
+    }
+    .phone-body {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .bottom-nav {
+      height: 58px;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 4px;
+      flex-shrink: 0;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 9.5px;
+      color: var(--text-sec);
+      cursor: pointer;
+      gap: 2px;
+      border: none;
+      background: none;
+    }
+    .nav-item.active { color: var(--primary); font-weight: 700; }
+    .nav-add-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .btn-primary {
+      width: 100%;
+      height: 42px;
+      border-radius: 21px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      font-size: 13px;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-danger {
+      background: var(--critical);
+      color: #fff;
+      border: none;
+      border-radius: 21px;
+      height: 40px;
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .btn-outline {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid var(--border);
+      border-radius: 21px;
+      height: 40px;
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .input-box {
+      width: 100%;
+      height: 40px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 0 12px;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+    .field-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      display: block;
+    }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 11px 12px;
+      border: 1px solid #EEF1F6;
+      margin-bottom: 8px;
+    }
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 12px;
+    }
+    .metric-card {
+      padding: 12px;
+      border-radius: 15px;
+      cursor: pointer;
+    }
+    .metric-num { font-size: 23px; font-weight: 800; line-height: 1.1; }
+    .metric-label { font-size: 12px; font-weight: 700; margin-top: 3px; }
+    .pill-row { display: flex; gap: 6px; margin: 10px 0; }
+    .pill {
+      padding: 5px 11px;
+      border-radius: 16px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-sec);
+    }
+    .pill.active {
+      background: var(--turquoise);
+      color: #fff;
+      border-color: var(--turquoise);
+    }
+    .status-dot {
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-row">
+      <svg width="46" height="46" viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="medGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#26C6DA"/>
+            <stop offset="55%" stop-color="#00B8A9"/>
+            <stop offset="100%" stop-color="#0D47A1"/>
+          </linearGradient>
+        </defs>
+        <path d="M50 10 L88 42 L78 42 L78 84 Q78 90 72 90 L28 90 Q22 90 22 84 L22 42 L12 42 Z" fill="url(#medGrad)"/>
+        <rect x="66" y="16" width="10" height="18" rx="2" fill="url(#medGrad)"/>
+        <circle cx="50" cy="55" r="20" fill="#FFFFFF"/>
+        <rect x="46" y="43" width="8" height="24" rx="2" fill="#00B8A9"/>
+        <rect x="38" y="51" width="24" height="8" rx="2" fill="#00B8A9"/>
+        <g transform="translate(69, 77) rotate(-42)">
+          <rect x="-18" y="-8" width="18" height="16" rx="8" fill="#80DEEA" stroke="#0D47A1" stroke-width="3"/>
+          <rect x="0" y="-8" width="18" height="16" rx="8" fill="#FFFFFF" stroke="#0D47A1" stroke-width="3"/>
+        </g>
+      </svg>
+      <div>
+        <div class="brand-title">MEDICASA</div>
+        <div class="brand-sub">Tu botiquín del hogar siempre al día · v1.1 (Poppins · Alertas 120, 30, 7 y 0 días)</div>
+      </div>
+    </div>
+
+    <div class="mode-switch">
+      <button class="mode-btn active" id="btnSheetMode" onclick="setMode('sheet')">🖼 Vista Lámina Completa (22 Pantallas)</button>
+      <button class="mode-btn" id="btnInteractiveMode" onclick="setMode('interactive')">📱 Teléfono Interactivo</button>
+    </div>
+
+    <div class="palette-chips">
+      <div class="swatch"><span class="swatch-dot" style="background:#0D47A1"></span>#0D47A1</div>
+      <div class="swatch"><span class="swatch-dot" style="background:#00B8A9"></span>#00B8A9</div>
+      <div class="swatch"><span class="swatch-dot" style="background:#E3F2FD"></span>#E3F2FD</div>
+      <div class="swatch"><span class="swatch-dot" style="background:#43A047"></span>#43A047</div>
+      <div class="swatch"><span class="swatch-dot" style="background:#F9A825"></span>#F9A825</div>
+      <div class="swatch"><span class="swatch-dot" style="background:#E53935"></span>#E53935</div>
+    </div>
+  </header>
+
+  <div id="appContainer"></div>
+
+  <script>
+    const screens = [
+      { id: 1, title: "1. Splash" },
+      { id: 2, title: "2. Bienvenida" },
+      { id: 3, title: "3. Registro" },
+      { id: 4, title: "4. Inicio de sesión" },
+      { id: 5, title: "5. Recuperación" },
+      { id: 6, title: "6. Crear hogar" },
+      { id: 7, title: "7. Unirse a un hogar" },
+      { id: 8, title: "8. Panel principal (Dashboard)" },
+      { id: 9, title: "9. Inventario" },
+      { id: 10, title: "10. Agregar producto (catálogo)" },
+      { id: 11, title: "11. Crear producto nuevo" },
+      { id: 12, title: "12. Registro del producto (lote)" },
+      { id: 13, title: "13. Detalle del producto" },
+      { id: 14, title: "14. Próximos vencimientos" },
+      { id: 15, title: "15. Integrantes del hogar" },
+      { id: 16, title: "16. Invitar integrante" },
+      { id: 17, title: "17. Historial de notificaciones" },
+      { id: 18, title: "18. Perfil de usuario" },
+      { id: 19, title: "19. Configuración" },
+      { id: 20, title: "20. Transferir administración" },
+      { id: 21, title: "21. Confirmar eliminación del hogar" },
+      { id: 22, title: "22. Estados, alertas y variantes de logo" }
+    ];
+
+    let viewMode = 'sheet'; // 'sheet' o 'interactive'
+    let currentScreen = 8;
+
+    function logoSvg(size = 56, white = false) {
+      return `
+      <svg width="${size}" height="${size}" viewBox="0 0 100 100">
+        <path d="M50 10 L88 42 L78 42 L78 84 Q78 90 72 90 L28 90 Q22 90 22 84 L22 42 L12 42 Z" fill="${white ? '#FFFFFF' : 'url(#medGrad)'}"/>
+        <rect x="66" y="16" width="10" height="18" rx="2" fill="${white ? '#FFFFFF' : 'url(#medGrad)'}"/>
+        <circle cx="50" cy="55" r="20" fill="${white ? '#0D47A1' : '#FFFFFF'}"/>
+        <rect x="46" y="43" width="8" height="24" rx="2" fill="${white ? '#FFFFFF' : '#00B8A9'}"/>
+        <rect x="38" y="51" width="24" height="8" rx="2" fill="${white ? '#FFFFFF' : '#00B8A9'}"/>
+        <g transform="translate(69, 77) rotate(-42)">
+          <rect x="-18" y="-8" width="18" height="16" rx="8" fill="#80DEEA" stroke="#0D47A1" stroke-width="3"/>
+          <rect x="0" y="-8" width="18" height="16" rx="8" fill="#FFFFFF" stroke="#0D47A1" stroke-width="3"/>
+        </g>
+      </svg>`;
+    }
+
+    function renderBottomNav(activeTab) {
+      return `
+      <div class="bottom-nav">
+        <button class="nav-item ${activeTab === 'inicio' ? 'active' : ''}" onclick="event.stopPropagation();go(8)">
+          <span>🏠</span><span>Inicio</span>
+        </button>
+        <button class="nav-item ${activeTab === 'inventario' ? 'active' : ''}" onclick="event.stopPropagation();go(9)">
+          <span>📦</span><span>Inventario</span>
+        </button>
+        <button class="nav-item" onclick="event.stopPropagation();go(10)">
+          <div class="nav-add-circle">+</div><span>Agregar</span>
+        </button>
+        <button class="nav-item ${activeTab === 'hogar' ? 'active' : ''}" onclick="event.stopPropagation();go(15)">
+          <span>👨‍👩‍👧‍👦</span><span>Hogar</span>
+        </button>
+        <button class="nav-item ${activeTab === 'perfil' ? 'active' : ''}" onclick="event.stopPropagation();go(18)">
+          <span>👤</span><span>Perfil</span>
+        </button>
+      </div>`;
+    }
+
+    function renderScreenContent(id) {
+      switch (id) {
+        case 1:
+          return `
+          <div style="flex:1;background:linear-gradient(180deg,#0D47A1 0%,#00838F 55%,#00B8A9 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;">
+            ${logoSvg(86, true)}
+            <h1 style="font-size:24px;font-weight:800;margin-top:10px;letter-spacing:1px;">MEDICASA</h1>
+            <p style="font-size:12.5px;opacity:0.92;margin-top:4px;">Tu botiquín del hogar<br>siempre al día</p>
+          </div>`;
+        case 2:
+          return `
+          <div style="flex:1;background:#fff;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;">
+            <div style="margin-top:12px;width:136px;height:136px;border-radius:50%;background:#E3F2FD;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+              <div style="width:36px;height:40px;background:#0D47A1;border-radius:10px;color:#fff;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:4px;">+</div>
+              <div style="font-size:36px;">👨‍👩‍👧</div>
+            </div>
+            <div>
+              <h2 style="color:#0D47A1;font-size:18px;font-weight:700;">Cuida la salud de<br>tu hogar</h2>
+              <p style="color:#6B7280;font-size:11.5px;margin-top:8px;line-height:1.45;">Registra tus medicamentos,<br>controla sus vencimientos y<br>recibe alertas a tiempo.</p>
+            </div>
+            <div style="width:100%;">
+              <div style="margin-bottom:12px;color:#0D47A1;font-size:11px;">● ○ ○</div>
+              <button class="btn-primary" onclick="event.stopPropagation();go(3)">Comenzar</button>
+            </div>
+          </div>`;
+        case 3:
+          return `
+          <div style="flex:1;background:#fff;padding:18px;display:flex;flex-direction:column;align-items:center;">
+            ${logoSvg(48)}
+            <div style="color:#0D47A1;font-weight:800;font-size:14px;margin-top:3px;">MEDICASA</div>
+            <h2 style="font-size:17px;margin:12px 0;">Crear cuenta</h2>
+            <input class="input-box" value="Ana Torres" placeholder="Nombre completo" />
+            <input class="input-box" value="ana.torres@gmail.com" placeholder="Correo electrónico" />
+            <input class="input-box" type="password" value="12345678" placeholder="Confirmar contraseña" />
+            <button class="btn-primary" style="margin-top:6px;" onclick="event.stopPropagation();go(6)">Registrarme</button>
+            <p style="font-size:11px;color:#6B7280;margin-top:12px;">¿Ya tienes cuenta? <b style="color:#0D47A1;">Inicia sesión</b></p>
+          </div>`;
+        case 4:
+          return `
+          <div style="flex:1;background:#fff;padding:18px;display:flex;flex-direction:column;align-items:center;">
+            ${logoSvg(48)}
+            <div style="color:#0D47A1;font-weight:800;font-size:14px;margin-top:3px;">MEDICASA</div>
+            <h2 style="font-size:17px;margin:12px 0;">Iniciar sesión</h2>
+            <input class="input-box" value="ana.torres@gmail.com" placeholder="Correo electrónico" />
+            <input class="input-box" type="password" value="12345678" placeholder="Contraseña" />
+            <div style="width:100%;text-align:right;font-size:11px;color:#0D47A1;font-weight:600;margin-bottom:10px;">¿Olvidaste tu contraseña?</div>
+            <button class="btn-primary" onclick="event.stopPropagation();go(8)">Iniciar sesión</button>
+            <div style="margin:10px 0;font-size:11px;color:#6B7280;">o</div>
+            <button class="btn-outline" style="width:100%;">G &nbsp; Continuar con Google</button>
+          </div>`;
+        case 5:
+          return `
+          <div style="flex:1;background:#fff;padding:20px;display:flex;flex-direction:column;align-items:center;text-align:center;">
+            <div style="width:58px;height:58px;border-radius:16px;background:#E3F2FD;display:flex;align-items:center;justify-content:center;font-size:28px;margin-top:14px;">✉️</div>
+            <h2 style="font-size:17px;margin-top:14px;">Recuperar contraseña</h2>
+            <p style="font-size:11.5px;color:#6B7280;margin:8px 0 16px;line-height:1.4;">Te enviaremos un enlace a tu<br>correo para restablecer<br>tu contraseña.</p>
+            <input class="input-box" value="ana.torres@gmail.com" placeholder="Correo electrónico" />
+            <button class="btn-primary" style="margin-top:4px;">Enviar enlace</button>
+            <p style="font-size:11.5px;color:#0D47A1;font-weight:600;margin-top:14px;">Volver al inicio de sesión</p>
+          </div>`;
+        case 6:
+          return `
+          <div style="flex:1;background:#fff;padding:20px;">
+            <div style="text-align:center;margin:8px 0 16px;">
+              <div style="width:58px;height:58px;border-radius:16px;background:#E3F2FD;display:inline-flex;align-items:center;justify-content:center;font-size:28px;">🏠➕</div>
+              <h2 style="font-size:17px;margin-top:10px;">Crear un hogar</h2>
+            </div>
+            <label class="field-label">Nombre del hogar</label>
+            <input class="input-box" value="Familia Rodríguez" />
+            <label class="field-label">Número de personas</label>
+            <div style="height:40px;border:1px solid var(--border);border-radius:11px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-weight:700;">
+              <span style="color:#0D47A1;font-size:18px;">−</span>
+              <span>4</span>
+              <span style="color:#0D47A1;font-size:18px;">+</span>
+            </div>
+            <p style="text-align:center;font-size:11px;color:#6B7280;margin:6px 0 18px;">Incluye al administrador</p>
+            <button class="btn-primary" onclick="event.stopPropagation();go(8)">Crear hogar</button>
+          </div>`;
+        case 7:
+          return `
+          <div style="flex:1;background:#fff;padding:20px;text-align:center;">
+            <div style="width:58px;height:58px;border-radius:16px;background:#E3F2FD;display:inline-flex;align-items:center;justify-content:center;font-size:28px;margin-top:14px;">👥🔑</div>
+            <h2 style="font-size:17px;margin-top:12px;">Unirse a un hogar</h2>
+            <p style="font-size:11.5px;color:#6B7280;margin:8px 0 18px;">Ingresa el código de invitación<br>que te compartió el administrador.</p>
+            <input class="input-box" style="text-align:center;font-weight:700;letter-spacing:1.5px;" value="FAM123" placeholder="Código de invitación" />
+            <button class="btn-primary" onclick="event.stopPropagation();go(8)">Unirme</button>
+          </div>`;
+        case 8:
+          return `
+          <div style="flex:1;padding:14px 16px;background:var(--bg);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+              <div>
+                <h2 style="font-size:18px;font-weight:700;">Hola, Ana 👋</h2>
+                <div style="display:inline-block;margin-top:4px;background:#E3F2FD;color:#0D47A1;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;">
+                  Hogar: Familia Rodríguez ▾
+                </div>
+              </div>
+              <button style="width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:15px;">🔔</button>
+            </div>
+            <div class="metric-grid">
+              <div class="metric-card" style="background:#E6F6F4;">
+                <div class="metric-num">32</div>
+                <div class="metric-label" style="color:#43A047;">Productos</div>
+              </div>
+              <div class="metric-card" style="background:#E3F2FD;">
+                <div class="metric-num">20</div>
+                <div class="metric-label" style="color:#0D47A1;">Medicamentos</div>
+              </div>
+              <div class="metric-card" style="background:#E8F5E9;">
+                <div class="metric-num">12</div>
+                <div class="metric-label" style="color:#43A047;">Botiquín</div>
+              </div>
+              <div class="metric-card" style="background:#FFF8E1;">
+                <div class="metric-num">3</div>
+                <div class="metric-label" style="color:#F9A825;">Por vencer</div>
+              </div>
+              <div class="metric-card" style="background:#FFEBEE;">
+                <div class="metric-num">1</div>
+                <div class="metric-label" style="color:#E53935;">Vencido</div>
+              </div>
+              <div class="metric-card" style="background:#fff;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:36px;">
+                🧰
+              </div>
+            </div>
+          </div>
+          ${renderBottomNav('inicio')}`;
+        case 9:
+          return `
+          <div style="flex:1;padding:14px 16px;background:var(--bg);position:relative;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <h2 style="font-size:17px;">Inventario</h2>
+              <span style="color:#0D47A1;font-weight:700;font-size:12px;">+ Lote</span>
+            </div>
+            <input class="input-box" placeholder="🔍 Buscar producto..." style="margin-bottom:4px;" />
+            <div class="pill-row">
+              <span class="pill active">Todos</span>
+              <span class="pill">Medicamentos</span>
+              <span class="pill">Botiquín</span>
+            </div>
+            <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span class="status-dot" style="background:#E8F5E9;color:#43A047;">✔</span>
+                <div>
+                  <div style="font-size:12px;font-weight:700;">Acetaminofén 500 mg</div>
+                  <div style="font-size:10.5px;color:#6B7280;">Tabletas · Lote: L001</div>
+                  <div style="font-size:10.5px;">Vence: 15 mar 2027</div>
+                </div>
+              </div>
+              <b style="font-size:12px;">x20</b>
+            </div>
+            <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span class="status-dot" style="background:#FFF8E1;color:#F9A825;">⏱</span>
+                <div>
+                  <div style="font-size:12px;font-weight:700;">Amoxicilina 500 mg</div>
+                  <div style="font-size:10.5px;color:#6B7280;">Cápsulas · Lote: L002</div>
+                  <div style="font-size:10.5px;">Vence: 20 ago 2026</div>
+                </div>
+              </div>
+              <b style="font-size:12px;">x10</b>
+            </div>
+            <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span class="status-dot" style="background:#FFEBEE;color:#E53935;">✖</span>
+                <div>
+                  <div style="font-size:12px;font-weight:700;">Alcohol antiséptico</div>
+                  <div style="font-size:10.5px;color:#6B7280;">Solución · 500 ml</div>
+                  <div style="font-size:10.5px;color:#E53935;">Vence: 10 dic 2025</div>
+                </div>
+              </div>
+              <b style="font-size:12px;">x3</b>
+            </div>
+          </div>
+          ${renderBottomNav('inventario')}`;
+        case 10:
+          return `
+          <div style="flex:1;padding:16px;background:#fff;">
+            <h2 style="font-size:16px;text-align:center;margin-bottom:10px;">Agregar producto</h2>
+            <div class="pill-row" style="justify-content:center;">
+              <span class="pill active">Medicamento</span>
+              <span class="pill">Botiquín</span>
+            </div>
+            <input class="input-box" placeholder="🔍 Buscar en el catálogo..." />
+            <div style="background:#E3F2FD;padding:11px;border-radius:12px;margin-bottom:10px;">
+              <div style="font-size:11px;color:#6B7280;">¿No encuentras el producto?</div>
+              <div style="font-size:12px;font-weight:700;color:#0D47A1;">+ Crear nuevo producto</div>
+            </div>
+          </div>`;
+        case 11:
+          return `
+          <div style="flex:1;padding:16px;background:#fff;">
+            <h2 style="font-size:16px;text-align:center;margin-bottom:12px;">Nuevo producto</h2>
+            <label class="field-label">Nombre del producto *</label>
+            <input class="input-box" value="Ibuprofeno" />
+            <label class="field-label">Nombre genérico</label>
+            <input class="input-box" value="Ibuprofeno" />
+            <label class="field-label">Presentación *</label>
+            <input class="input-box" value="Tabletas" />
+            <label class="field-label">Concentración</label>
+            <input class="input-box" value="400 mg" />
+            <button class="btn-primary">Guardar en catálogo</button>
+          </div>`;
+        case 12:
+          return `
+          <div style="flex:1;padding:16px;background:#fff;">
+            <h2 style="font-size:16px;text-align:center;margin-bottom:10px;">Registrar en inventario</h2>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+              <span style="font-size:24px;">💊</span>
+              <div>
+                <div style="font-weight:700;font-size:13.5px;">Ibuprofeno 400 mg</div>
+                <div style="font-size:11px;color:#6B7280;">Tabletas</div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div>
+                <label class="field-label">Cantidad *</label>
+                <input class="input-box" value="20" />
+              </div>
+              <div>
+                <label class="field-label">Unidad *</label>
+                <input class="input-box" value="Tabletas ▾" />
+              </div>
+            </div>
+            <label class="field-label">Lote</label>
+            <input class="input-box" value="L003" />
+            <label class="field-label">Fecha de vencimiento *</label>
+            <input class="input-box" value="15/09/2026 📅" />
+            <label class="field-label">Ubicación</label>
+            <input class="input-box" value="Botiquín principal" />
+            <button class="btn-primary">Guardar</button>
+          </div>`;
+        case 13:
+          return `
+          <div style="flex:1;padding:16px;background:#fff;display:flex;flex-direction:column;">
+            <h2 style="font-size:16px;text-align:center;margin-bottom:12px;">Detalle del producto</h2>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+              <span style="font-size:24px;">💊</span>
+              <div>
+                <div style="font-weight:700;font-size:14px;">Ibuprofeno 400 mg</div>
+                <div style="font-size:11px;color:#6B7280;">Tabletas</div>
+              </div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:12px;"><span>Cantidad</span><b>20 tabletas</b></div>
+              <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:12px;"><span>Lote</span><b>L003</b></div>
+              <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:12px;"><span>Vencimiento</span><b>15 sep 2026</b></div>
+              <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:12px;"><span>Ubicación</span><b>Botiquín principal</b></div>
+              <div style="padding:5px 0;font-size:12px;"><span style="color:#6B7280;">Observaciones:</span><br><b>Uso familiar</b></div>
+            </div>
+            <div style="margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button class="btn-outline">Cancelar</button>
+              <button class="btn-danger">Eliminar</button>
+            </div>
+          </div>`;
+        case 14:
+          return `
+          <div style="flex:1;padding:16px;background:#fff;">
+            <h2 style="font-size:16px;text-align:center;margin-bottom:10px;">Próximos vencimientos</h2>
+            <div class="pill-row" style="justify-content:center;">
+              <span class="pill active">Por vencer</span>
+              <span class="pill">Vencidos</span>
+            </div>
+            <div class="card">
+              <div style="font-weight:700;font-size:12.5px;">⏱ Amoxicilina 500 mg</div>
+              <div style="color:#F9A825;font-weight:700;font-size:11.5px;">Vence en 30 días</div>
+              <div style="font-size:10.5px;color:#6B7280;">20 ago 2026</div>
+            </div>
+            <div class="card">
+              <div style="font-weight:700;font-size:12.5px;">⏱ Ibuprofeno 400 mg</div>
+              <div style="color:#E53935;font-weight:700;font-size:11.5px;">Vence en 7 días</div>
+              <div style="font-size:10.5px;color:#6B7280;">15 sep 2026</div>
+            </div>
+            <div class="card">
+              <div style="font-weight:700;font-size:12.5px;">📅 Alcohol antiséptico</div>
+              <div style="color:#E53935;font-weight:700;font-size:11.5px;">Vence hoy</div>
+              <div style="font-size:10.5px;color:#6B7280;">10 ago 2026</div>
+            </div>
+          </div>`;
+        case 15:
+          return `
+          <div style="flex:1;padding:16px;background:var(--bg);display:flex;flex-direction:column;">
+            <h2 style="font-size:16px;text-align:center;margin-bottom:10px;">Integrantes</h2>
+            <div class="card" style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:20px;">🏠</span>
+              <div>
+                <div style="font-weight:700;font-size:12.5px;">Familia Rodríguez</div>
+                <div style="font-size:11px;color:#6B7280;">4 de 4 personas</div>
+              </div>
+            </div>
+            <div class="card" style="font-size:12px;"><b>Ana Torres (Tú)</b><br><span style="font-size:10.5px;color:#00B8A9;font-weight:600;">Administradora</span></div>
+            <div class="card" style="font-size:12px;"><b>Carlos Torres</b><br><span style="font-size:10.5px;color:#6B7280;">Integrante</span></div>
+            <div class="card" style="font-size:12px;"><b>María Torres</b><br><span style="font-size:10.5px;color:#6B7280;">Integrante</span></div>
+            <div class="card" style="font-size:12px;"><b>Juan Torres</b><br><span style="font-size:10.5px;color:#6B7280;">Integrante</span></div>
+            <button class="btn-primary" style="margin-top:auto;">+ Invitar integrante</button>
+          </div>`;
+        case 16:
+          return `
+          <div style="flex:1;padding:18px;background:#fff;text-align:center;">
+            <h2 style="font-size:16px;margin-bottom:10px;">Invitar integrante</h2>
+            <p style="font-size:11.5px;color:#6B7280;margin-bottom:16px;">Comparte el código o enlace<br>para que se una a tu hogar.</p>
+            <div style="background:#E3F2FD;padding:16px;border-radius:14px;margin-bottom:16px;">
+              <div style="font-size:11px;color:#6B7280;">Código de invitación</div>
+              <div style="font-size:21px;font-weight:800;color:#0D47A1;letter-spacing:2px;margin-top:4px;">FAM123 📋</div>
+            </div>
+            <button class="btn-primary">🔗 Compartir enlace</button>
+            <p style="font-size:11px;color:#6B7280;margin-top:12px;">El código expira en 7 días.</p>
+          </div>`;
+        case 17:
+          return `
+          <div style="flex:1;padding:16px;background:#fff;">
+            <h2 style="font-size:16px;text-align:center;margin-bottom:10px;">Notificaciones</h2>
+            <div class="card">
+              <div style="font-weight:700;font-size:12px;color:#00B8A9;">🔔 Vence en 120 días</div>
+              <div style="font-size:11.5px;font-weight:600;">Acetaminofén 500 mg</div>
+              <div style="font-size:10px;color:#6B7280;">15 mar 2027 - Hace 2 días</div>
+            </div>
+            <div class="card">
+              <div style="font-weight:700;font-size:12px;color:#F9A825;">🔔 Vence en 30 días</div>
+              <div style="font-size:11.5px;font-weight:600;">Amoxicilina 500 mg</div>
+              <div style="font-size:10px;color:#6B7280;">20 ago 2026 - Hace 1 día</div>
+            </div>
+            <div class="card">
+              <div style="font-weight:700;font-size:12px;color:#F9A825;">🔔 Vence en 7 días</div>
+              <div style="font-size:11.5px;font-weight:600;">Ibuprofeno 400 mg</div>
+              <div style="font-size:10px;color:#6B7280;">15 sep 2026 - Hoy</div>
+            </div>
+            <div class="card">
+              <div style="font-weight:700;font-size:12px;color:#E53935;">🔔 Vence hoy</div>
+              <div style="font-size:11.5px;font-weight:600;">Alcohol antiséptico</div>
+              <div style="font-size:10px;color:#6B7280;">10 ago 2026 - Hoy</div>
+            </div>
+          </div>`;
+        case 18:
+          return `
+          <div style="flex:1;padding:16px;background:#fff;text-align:center;display:flex;flex-direction:column;">
+            <h2 style="font-size:16px;margin-bottom:10px;">Mi perfil</h2>
+            <div style="width:60px;height:60px;border-radius:50%;background:#E3F2FD;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:30px;">👩🏻</div>
+            <div style="font-weight:700;font-size:14px;">Ana Torres</div>
+            <div style="font-size:11px;color:#6B7280;margin-bottom:12px;">ana.torres@gmail.com</div>
+            <div class="card" style="text-align:left;font-size:12px;">✏️ Editar perfil</div>
+            <div class="card" style="text-align:left;font-size:12px;">🔒 Cambiar contraseña</div>
+            <div class="card" style="text-align:left;font-size:12px;display:flex;justify-content:space-between;"><span>🔔 Notificaciones</span><b style="color:#43A047;">ON</b></div>
+            <p style="margin-top:auto;color:#E53935;font-weight:700;font-size:12px;">⏻ Cerrar sesión</p>
+          </div>`;
+        case 19:
+          return `
+          <div style="flex:1;padding:16px;background:#fff;">
+            <h2 style="font-size:16px;text-align:center;margin-bottom:12px;">Configuración</h2>
+            <div class="card" style="font-size:12px;">🏠 <b>Hogar</b><br><span style="font-size:11px;color:#6B7280;">Familia Rodríguez</span></div>
+            <div class="card" style="font-size:12px;">🔔 <b>Notificaciones</b><br><span style="font-size:11px;color:#43A047;">Activadas</span></div>
+            <div class="card" style="font-size:12px;">🌐 <b>Idioma</b><br><span style="font-size:11px;color:#6B7280;">Español</span></div>
+            <div class="card" style="font-size:12px;">❓ <b>Ayuda y soporte</b></div>
+            <div class="card" style="font-size:12px;">ℹ️ <b>Acerca de MEDICASA</b><br><span style="font-size:11px;color:#6B7280;">v1.1.0</span></div>
+          </div>`;
+        case 20:
+          return `
+          <div style="flex:1;padding:16px;background:#fff;display:flex;flex-direction:column;">
+            <h2 style="font-size:15.5px;text-align:center;margin-bottom:8px;">Transferir administración</h2>
+            <p style="font-size:11px;color:#6B7280;text-align:center;margin-bottom:12px;">Selecciona un integrante para<br>transferirle la administración del hogar.</p>
+            <div class="card" style="display:flex;justify-content:space-between;font-size:12px;"><span>👨🏻 Carlos Torres</span><span>○</span></div>
+            <div class="card" style="display:flex;justify-content:space-between;border-color:#43A047;font-size:12px;"><span>👩🏻 María Torres</span><b style="color:#43A047;">◉</b></div>
+            <div class="card" style="display:flex;justify-content:space-between;font-size:12px;"><span>👨🏽 Juan Torres</span><span>○</span></div>
+            <button class="btn-primary" style="margin-top:auto;">Transferir</button>
+          </div>`;
+        case 21:
+          return `
+          <div style="flex:1;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;">
+            <div style="background:#fff;border-radius:18px;padding:18px;text-align:center;width:100%;">
+              <div style="font-size:28px;margin-bottom:6px;">⚠️</div>
+              <h3 style="font-size:15px;margin-bottom:6px;">Eliminar hogar</h3>
+              <p style="font-size:11px;color:#6B7280;line-height:1.4;margin-bottom:14px;">Esta acción eliminará el hogar<br><b>Familia Rodríguez</b> y todo su<br>inventario. No se puede deshacer.</p>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <button class="btn-outline">Cancelar</button>
+                <button class="btn-danger">Eliminar</button>
+              </div>
+            </div>
+          </div>`;
+        case 22:
+        default:
+          return `
+          <div style="flex:1;padding:16px;background:#fff;">
+            <h2 style="font-size:15px;text-align:center;margin-bottom:10px;">Estados y alertas (v1.1)</h2>
+            <div style="background:#E8F5E9;padding:9px;border-radius:11px;margin-bottom:8px;">
+              <b style="color:#43A047;font-size:12px;">✔ Vigente</b><br><span style="font-size:10.5px;">Vence en más de 120 días</span>
+            </div>
+            <div style="background:#FFF8E1;padding:9px;border-radius:11px;margin-bottom:8px;">
+              <b style="color:#F9A825;font-size:12px;">⏱ Por vencer</b><br><span style="font-size:10.5px;">Faltan entre 1 y 120 días</span>
+            </div>
+            <div style="background:#FFEBEE;padding:9px;border-radius:11px;margin-bottom:8px;">
+              <b style="color:#E53935;font-size:12px;">📅 Vence hoy</b><br><span style="font-size:10.5px;">Su vencimiento es hoy</span>
+            </div>
+            <div style="background:#FFEBEE;padding:9px;border-radius:11px;margin-bottom:12px;">
+              <b style="color:#E53935;font-size:12px;">✖ Vencido</b><br><span style="font-size:10.5px;">Venció el 10 ago 2026</span>
+            </div>
+            <div style="text-align:center;">
+              ${logoSvg(44)}
+              <div style="font-weight:800;font-size:13px;color:#0D47A1;">MEDICASA</div>
+            </div>
+          </div>`;
+      }
+    }
+
+    function setMode(mode) {
+      viewMode = mode;
+      document.getElementById('btnSheetMode').classList.toggle('active', mode === 'sheet');
+      document.getElementById('btnInteractiveMode').classList.toggle('active', mode === 'interactive');
+      renderAll();
+    }
+
+    function go(screenId) {
+      currentScreen = screenId;
+      viewMode = 'interactive';
+      document.getElementById('btnSheetMode').classList.remove('active');
+      document.getElementById('btnInteractiveMode').classList.add('active');
+      renderAll();
+    }
+
+    function renderAll() {
+      const container = document.getElementById("appContainer");
+      if (viewMode === 'sheet') {
+        container.innerHTML = `
+          <div class="sheet-container">
+            <div class="sheet-grid">
+              ${screens.map(s => {
+                const isDark = s.id === 1;
+                return `
+                  <div class="sheet-item" onclick="go(${s.id})" title="Haz clic para abrir en modo interactivo">
+                    <div class="phone-frame mini">
+                      <div class="status-bar" style="background:${isDark ? '#0D47A1' : '#fff'};color:${isDark ? '#fff' : '#1F2937'}">
+                        <span>9:41</span>
+                        <span>📶 🔋</span>
+                      </div>
+                      <div class="phone-body">
+                        ${renderScreenContent(s.id)}
+                      </div>
+                    </div>
+                    <div class="sheet-caption">${s.title}</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      } else {
+        const isDark = currentScreen === 1;
+        container.innerHTML = `
+          <div class="workspace">
+            <aside class="screen-selector">
+              <h3>22 Vistas Oficiales</h3>
+              ${screens.map(s => `
+                <button class="screen-btn ${s.id === currentScreen ? 'active' : ''}" onclick="go(${s.id})">
+                  <span>${s.title}</span>
+                  <span>›</span>
+                </button>
+              `).join("")}
+            </aside>
+            <main class="stage">
+              <div class="phone-frame">
+                <div class="status-bar" style="background:${isDark ? '#0D47A1' : '#fff'};color:${isDark ? '#fff' : '#1F2937'}">
+                  <span>9:41</span>
+                  <span>📶 🔋</span>
+                </div>
+                <div class="phone-body">
+                  ${renderScreenContent(currentScreen)}
+                </div>
+              </div>
+            </main>
+          </div>
+        `;
+      }
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
